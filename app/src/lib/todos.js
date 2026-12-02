@@ -19,10 +19,12 @@ export async function listTodos() {
   return read()
 }
 
-export async function addTodo(title) {
+export async function addTodo(title, project = '', dueDate = '') {
   const todo = {
     id: crypto.randomUUID(),
     title,
+    project,
+    due_date: dueDate,
     done: false,
     created_at: new Date().toISOString(),
   }
