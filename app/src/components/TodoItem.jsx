@@ -35,8 +35,8 @@ export default function TodoItem({ todo, onToggle, onDelete, onSave }) {
     e.preventDefault()
     const nextTitle = title.trim()
     if (!nextTitle) return
-    await onSave(todo, nextTitle, project.trim(), due)
-    setEditing(false)
+    const saved = await onSave(todo, nextTitle, project.trim(), due)
+    if (saved !== false) setEditing(false)
   }
 
   const dueLabel = formatDue(todo.due_date)

@@ -2,42 +2,86 @@ import { useEffect, useMemo, useState } from 'react'
 import Header from '../components/Header.jsx'
 import TodoItem from '../components/TodoItem.jsx'
 import { listTodos, addTodo, updateTodo, deleteTodo } from '../lib/todos.js'
+import { useUser } from '../lib/auth.jsx'
 
 export default function TodosPage() {
+  const user = useUser()
   const [todos, setTodos] = useState([])
   const [newTitle, setNewTitle] = useState('')
   const [newProject, setNewProject] = useState('')
   const [newDue, setNewDue] = useState('')
   const [sortBy, setSortBy] = useState('newest')
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(true)
 
+  // Start again whenever the signed-in person changes, so nobody ever sees
+  // someone else's list.
   useEffect(() => {
-    listTodos().then(setTodos)
-  }, [])
+    let current = true
+    setLoading(true)
+    setError('')
+    listTodos()
+      .then((rows) => {
+        if (current) setTodos(rows)
+      })
+      .catch(() => {
+        if (current) setError("We couldn't load your todos. Try reloading the page.")
+      })
+      .finally(() => {
+        if (current) setLoading(false)
+      })
+    return () => {
+      current = false
+    }
+  }, [user?.id])
 
   async function handleAdd(e) {
     e.preventDefault()
     const title = newTitle.trim()
     if (!title) return
-    const todo = await addTodo(title, newProject.trim(), newDue)
-    setTodos([...todos, todo])
-    setNewTitle('')
-    setNewProject('')
-    setNewDue('')
+    setError('')
+    try {
+      const todo = await addTodo(title, newProject.trim(), newDue)
+      setTodos([...todos, todo])
+      setNewTitle('')
+      setNewProject('')
+      setNewDue('')
+    } catch {
+      setError("We couldn't save that todo. Try again.")
+    }
   }
 
   async function handleToggle(todo) {
-    await updateTodo(todo.id, { done: !todo.done })
-    setTodos(todos.map((t) => (t.id === todo.id ? { ...t, done: !t.done } : t)))
+    setError('')
+    try {
+      await updateTodo(todo.id, { done: !todo.done })
+      setTodos(todos.map((t) => (t.id === todo.id ? { ...t, done: !t.done } : t)))
+    } catch {
+      setError("We couldn't update that todo. Try again.")
+    }
   }
 
   async function handleSave(todo, title, project, dueDate) {
-    await updateTodo(todo.id, { title, project, due_date: dueDate })
-    setTodos(todos.map((t) => (t.id === todo.id ? { ...t, title, project, due_date: dueDate } : t)))
+    setError('')
+    try {
+      const due_date = dueDate || null
+      await updateTodo(todo.id, { title, project, due_date })
+      setTodos(todos.map((t) => (t.id === todo.id ? { ...t, title, project, due_date } : t)))
+      return true
+    } catch {
+      setError("We couldn't save your changes. Try again.")
+      return false
+    }
   }
 
   async function handleDelete(todo) {
-    await deleteTodo(todo.id)
-    setTodos(todos.filter((t) => t.id !== todo.id))
+    setError('')
+    try {
+      await deleteTodo(todo.id)
+      setTodos(todos.filter((t) => t.id !== todo.id))
+    } catch {
+      setError("We couldn't delete that todo. Try again.")
+    }
   }
 
   const left = todos.filter((t) => !t.done).length
@@ -100,6 +144,10 @@ export default function TodosPage() {
           </div>
         </form>
 
+        {error && (
+          <p className="mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>
+        )}
+
         {todos.length > 0 && (
           <div className="mb-3 flex items-center justify-end gap-2 text-sm text-slate-600">
             <label htmlFor="sort">Sort by</label>
@@ -115,7 +163,9 @@ export default function TodosPage() {
           </div>
         )}
 
-        {todos.length === 0 ? (
+        {loading ? (
+          <p className="rounded-lg bg-white px-4 py-8 text-center text-slate-500">Loading your todos…</p>
+        ) : todos.length === 0 ? (
           <p className="rounded-lg bg-white px-4 py-8 text-center text-slate-500">
             Nothing to do yet. Add your first todo above.
           </p>

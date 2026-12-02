@@ -2,17 +2,31 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import AuthCard from '../components/AuthCard.jsx'
 import TextField from '../components/TextField.jsx'
-import { signUp } from '../lib/auth.js'
+import { signUp, describeAuthError } from '../lib/auth.jsx'
 
 export default function SignUpPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
   const navigate = useNavigate()
 
   async function handleSubmit(e) {
     e.preventDefault()
-    await signUp(email, password)
-    navigate('/')
+    setError('')
+    setBusy(true)
+    try {
+      const { needsEmailConfirm } = await signUp(email, password)
+      if (needsEmailConfirm) {
+        setError('Almost there: open the email we sent you to finish signing up.')
+        return
+      }
+      navigate('/')
+    } catch (err) {
+      setError(describeAuthError(err))
+    } finally {
+      setBusy(false)
+    }
   }
 
   return (
@@ -27,8 +41,14 @@ export default function SignUpPage() {
           value={password}
           onChange={(e) => setPassword(e.target.value)}
         />
-        <button className="w-full rounded-lg bg-indigo-600 px-4 py-2 font-medium text-white hover:bg-indigo-700">
-          Create account
+        {error && (
+          <p className="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>
+        )}
+        <button
+          disabled={busy}
+          className="w-full rounded-lg bg-indigo-600 px-4 py-2 font-medium text-white hover:bg-indigo-700 disabled:opacity-60"
+        >
+          {busy ? 'Creating…' : 'Create account'}
         </button>
       </form>
       <p className="mt-4 text-center text-sm text-slate-600">
