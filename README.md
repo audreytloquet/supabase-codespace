@@ -8,6 +8,9 @@ to it, so people can sign up, sign in, and keep their own todo list.
 The app is made with React, Vite and Tailwind CSS, and runs right here in
 the codespace.
 
+The published website is at
+<https://audreytloquet.github.io/supabase-codespace/>.
+
 ## Before you start
 
 Sign up for a free Supabase account at <https://supabase.com> (signing in
@@ -119,7 +122,7 @@ can open it, sign up and keep a todo list.
    Save my changes, push them to GitHub, and tell me when my website is published and its link.
    ```
 
-Your site is at `https://YOUR-USERNAME.github.io/YOUR-REPO-NAME/`. After
+Your site is at <https://audreytloquet.github.io/supabase-codespace/>. After
 this, every push to GitHub publishes the newest version by itself.
 
 The website uses the same Supabase database as the app in your codespace,
